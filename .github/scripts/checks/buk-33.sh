@@ -20,7 +20,7 @@ if [ ! -f "$F" ]; then
   bad "$F is missing. Run 'bash scripts/verify/buk-33.sh' and commit what it writes."
 else
   GH_USER=$(sed -n 's/^github_user: //p' "$F")
-  [ "$(lc "$GH_USER")" = "$(lc "$PR_AUTHOR")" ] && ok "The audit was made with @$PR_AUTHOR's SSH key" \
+  [ "$(lc "$GH_USER")" = "$(lc "$PR_AUTHOR")" ] && ok "The audit was made in @$PR_AUTHOR's fork" \
     || bad "The audit says it was run by @$GH_USER, but this pull request is from @$PR_AUTHOR."
 fi
 [ "$FAILS" -eq 0 ]

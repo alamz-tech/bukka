@@ -30,7 +30,7 @@ fi
 
 GH_USER=$(sed -n 's/^github_user: //p' "$F")
 if [ "$(lc "$GH_USER")" = "$(lc "$PR_AUTHOR")" ]; then
-  ok "The audit was made with @$PR_AUTHOR's SSH key"
+  ok "The audit was made in @$PR_AUTHOR's fork"
 else
   bad "The audit says it was run by @$GH_USER, but this pull request is from @$PR_AUTHOR."
 fi

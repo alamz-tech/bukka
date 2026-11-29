@@ -32,8 +32,8 @@ echo
 
 # Who you are on GitHub (reported at the end; used to find your bucket).
 GH_USER=""
-GH_OUT=$(ssh -T -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new git@github.com 2>&1 || true)
-[[ "$GH_OUT" =~ Hi\ ([A-Za-z0-9-]+)! ]] && GH_USER="${BASH_REMATCH[1]}"
+GH_OUT=$(git remote get-url origin 2>/dev/null || true)  # who ran this: the owner of the fork (SSH itself is checked once, in BUK-14)
+[[ "$GH_OUT" =~ github\.com[:/]([A-Za-z0-9-]+)/bukka(\.git)?$ ]] && GH_USER="${BASH_REMATCH[1]}"
 
 BUCKET=""
 echo "floci-gcp at $FLOCI_GCP, project $CLOUDSDK_CORE_PROJECT"
@@ -81,9 +81,9 @@ BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)
 if [[ "$BRANCH" == buk-38-* ]]; then pass "On a BUK-38 branch ($BRANCH)"; else
   fail "On a BUK-38 branch" "You're on '$BRANCH'."; fi
 if [ -n "$GH_USER" ]; then
-  pass "GitHub recognises your SSH key as @$GH_USER"
+  pass "Working in your fork, @$GH_USER/bukka"
 else
-  fail "GitHub recognises your SSH key" "Run: ssh-add, then try again (see BUK-14)."
+  fail "Working in your fork" "origin should be your fork of bukka. Check: git remote -v (see BUK-14)."
 fi
 if [ -n "$GH_USER" ] && [ -n "$BUCKET" ] && [ "$BUCKET" != "bukka-menu-photos-$(lc "$GH_USER")" ]; then
   fail "The bucket is named after you" "Expected bukka-menu-photos-$(lc "$GH_USER"), found $BUCKET."

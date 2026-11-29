@@ -32,7 +32,7 @@ else
   [ "$PASSES" -ge "$MIN_PASSES" ] && ok "The audit has $PASSES passed checks" \
     || bad "Expected at least $MIN_PASSES passed checks in the audit, found $PASSES. Run the full verify script."
   GH_USER=$(sed -n 's/^github_user: //p' "$F")
-  [ "$(lc "$GH_USER")" = "$(lc "$PR_AUTHOR")" ] && ok "The audit was made with @$PR_AUTHOR's SSH key" \
+  [ "$(lc "$GH_USER")" = "$(lc "$PR_AUTHOR")" ] && ok "The audit was made in @$PR_AUTHOR's fork" \
     || bad "The audit says it was run by @$GH_USER, but this pull request is from @$PR_AUTHOR."
   if [ "$(manifests_sha)" = "$(sed -n 's/^manifests_sha256: //p' "$F")" ]; then
     ok "Your k8s/ manifests are the versions that were audited"

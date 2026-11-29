@@ -24,7 +24,7 @@ PASSES=$(grep -c '^PASS' "$F" || true)
   || bad "Expected $EXPECTED_PASSES passed checks in the audit, found $PASSES."
 
 GH_USER=$(sed -n 's/^github_user: //p' "$F")
-[ "$(lc "$GH_USER")" = "$(lc "$PR_AUTHOR")" ] && ok "The audit was made with @$PR_AUTHOR's SSH key" \
+[ "$(lc "$GH_USER")" = "$(lc "$PR_AUTHOR")" ] && ok "The audit was made in @$PR_AUTHOR's fork" \
   || bad "The audit says it was run by @$GH_USER, but this pull request is from @$PR_AUTHOR."
 
 for pair in "$UNIT:unit_sha256" "$NGINX:nginx_sha256"; do

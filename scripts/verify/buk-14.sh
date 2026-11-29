@@ -74,7 +74,15 @@ if [[ "$GH_OUT" =~ Hi\ ([A-Za-z0-9-]+)! ]]; then
   GH_USER="${BASH_REMATCH[1]}"
   pass "GitHub recognises your SSH key as @$GH_USER"
 else
-  fail "GitHub recognises your SSH key" "Add your public key (~/.ssh/*.pub) at github.com/settings/keys. If it has a passphrase, run: ssh-add first. GitHub said: ${GH_OUT:0:120}"
+  case "$GH_OUT" in
+    *"agent refused operation"*)
+      HINT="Your ssh-agent holds the key but refused to use it (common on Fedora). Run: ssh-add -D, then ssh-add ~/.ssh/id_ed25519, then try again." ;;
+    *"Could not resolve hostname"*|*"timed out"*|*"Connection refused"*)
+      HINT="Couldn't reach GitHub. Check your internet connection and try again." ;;
+    *)
+      HINT="Add your public key (~/.ssh/*.pub) at github.com/settings/keys, then load the key with: ssh-add ~/.ssh/id_ed25519" ;;
+  esac
+  fail "GitHub recognises your SSH key" "$HINT GitHub said: ${GH_OUT:0:120}"
 fi
 
 # 5. Git identity

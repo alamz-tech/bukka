@@ -87,6 +87,19 @@ use a GitHub Codespace on your fork.
 - **Why SSH keys?** GitHub stopped accepting passwords for Git in 2021. A key
   can be revoked on its own without changing your password, and the
   passphrase protects it if your laptop is stolen.
+- **Type your passphrase once per login, not every time.** Add this to
+  `~/.ssh/config` (create the file if it doesn't exist):
+  ```
+  Host github.com
+    AddKeysToAgent yes
+    IdentityFile ~/.ssh/id_ed25519
+  ```
+  The first time you use GitHub after logging in, SSH asks for your
+  passphrase and then remembers the key until you log out. On a Mac, also add
+  `UseKeychain yes` to keep it across restarts. If SSH ever says
+  `agent refused operation` (it happens on Fedora), run `ssh-add -D`, then
+  `ssh-add ~/.ssh/id_ed25519`. You set SSH up once, in this ticket; later
+  tickets don't check it again, though `git push` still needs it.
 - **Why does the file name matter?** The automation that creates your branch
   reads your GitHub username from the file name, and CI checks that your
   pull requests target your own branch.

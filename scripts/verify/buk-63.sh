@@ -63,11 +63,11 @@ BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)
 if [[ "$BRANCH" == buk-63-* ]]; then add "PASS  On a BUK-63 branch ($BRANCH)"; else
   add "FAIL  On a BUK-63 branch → you're on '$BRANCH'"; fi
 GH_USER=""
-GH_OUT=$(ssh -T -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new git@github.com 2>&1 || true)
-if [[ "$GH_OUT" =~ Hi\ ([A-Za-z0-9-]+)! ]]; then
-  GH_USER="${BASH_REMATCH[1]}"; add "PASS  GitHub recognises your SSH key as @$GH_USER"
+GH_OUT=$(git remote get-url origin 2>/dev/null || true)  # who ran this: the owner of the fork (SSH itself is checked once, in BUK-14)
+if [[ "$GH_OUT" =~ github\.com[:/]([A-Za-z0-9-]+)/bukka(\.git)?$ ]]; then
+  GH_USER="${BASH_REMATCH[1]}"; add "PASS  Working in your fork, @$GH_USER/bukka"
 else
-  add "FAIL  GitHub recognises your SSH key → run ssh-add, then try again (see BUK-14)"
+  add "FAIL  Working in your fork → origin should be your fork of bukka; check: git remote -v"
 fi
 
 ORIGIN=$(git remote get-url origin 2>/dev/null || true)

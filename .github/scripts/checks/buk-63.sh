@@ -27,7 +27,7 @@ fi
 PASSES=$(grep -c '^PASS' "$F" || true)
 [ "$PASSES" -ge "$MIN_PASSES" ] && ok "The audit has $PASSES passed checks" \
   || bad "Expected at least $MIN_PASSES passed checks in the audit, found $PASSES."
-[ "$(lc "$(field github_user)")" = "$(lc "$PR_AUTHOR")" ] && ok "The audit was made with @$PR_AUTHOR's SSH key" \
+[ "$(lc "$(field github_user)")" = "$(lc "$PR_AUTHOR")" ] && ok "The audit was made in @$PR_AUTHOR's fork" \
   || bad "The audit says it was run by @$(field github_user), but this pull request is from @$PR_AUTHOR."
 
 if [ ! -f "$WF" ]; then

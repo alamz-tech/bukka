@@ -20,6 +20,11 @@ This is how work moves from a ticket to your production branch.
 
 After this, `origin` is your fork and `upstream` is the team's repository.
 
+**If `git push` stops working over SSH** (after a restart, say): run
+`ssh-add ~/.ssh/id_ed25519` and try again. If SSH says
+`agent refused operation`, run `ssh-add -D` first. The `~/.ssh/config` lines
+in BUK-14's Notes make SSH ask for your passphrase once per login on its own.
+
 ## 2. Branches
 
 | Branch | Lives in | What it's for |

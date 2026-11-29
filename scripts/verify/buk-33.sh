@@ -16,10 +16,10 @@ BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)
 if [[ "$BRANCH" == buk-33-* ]]; then RESULTS+=$'\n'"PASS  On a BUK-33 branch ($BRANCH)"; else
   RESULTS+=$'\n'"FAIL  On a BUK-33 branch (you're on '$BRANCH')"; STATUS=1; fi
 GH_USER=""
-GH_OUT=$(ssh -T -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new git@github.com 2>&1 || true)
-if [[ "$GH_OUT" =~ Hi\ ([A-Za-z0-9-]+)! ]]; then GH_USER="${BASH_REMATCH[1]}"
-  RESULTS+=$'\n'"PASS  GitHub recognises your SSH key as @$GH_USER"; else
-  RESULTS+=$'\n'"FAIL  GitHub recognises your SSH key (run ssh-add, see BUK-14)"; STATUS=1; fi
+GH_OUT=$(git remote get-url origin 2>/dev/null || true)  # who ran this: the owner of the fork (SSH itself is checked once, in BUK-14)
+if [[ "$GH_OUT" =~ github\.com[:/]([A-Za-z0-9-]+)/bukka(\.git)?$ ]]; then GH_USER="${BASH_REMATCH[1]}"
+  RESULTS+=$'\n'"PASS  Working in your fork, @$GH_USER/bukka"; else
+  RESULTS+=$'\n'"FAIL  Working in your fork (origin should be your fork of bukka; check git remote -v)"; STATUS=1; fi
 
 while IFS= read -r l; do
   case "$l" in PASS*) printf '  \033[32m✓\033[0m %s\n' "${l#PASS  }";; FAIL*) printf '  \033[31m✗\033[0m %s\n' "${l#FAIL  }";; esac
