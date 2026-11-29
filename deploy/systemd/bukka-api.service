@@ -1,0 +1,35 @@
+# Bukka API as a systemd service.
+# Installed on the server as /etc/systemd/system/bukka-api.service.
+# This file in the repo is the source of truth: change it here, then reinstall.
+
+[Unit]
+Description=Bukka API
+Documentation=https://github.com/alamz-tech/bukka
+# Start once the network is actually up, not just "configured".
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+# A service account with no login shell: if the API is ever compromised,
+# the attacker gets the bukka user, not root.
+User=bukka
+Group=bukka
+WorkingDirectory=/var/lib/bukka
+# Settings (database, host, port) stay out of the unit, in one env file.
+EnvironmentFile=/etc/bukka/api.env
+ExecStart=/opt/bukka/venv/bin/python -m bukka_api.main
+# Crashed or killed? Start it again after 5 seconds.
+Restart=on-failure
+RestartSec=5
+
+# Hardening: the API can only write to its own data folder.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/bukka
+
+[Install]
+# "Start on boot": enabling the unit hooks it into the normal boot target.
+WantedBy=multi-user.target
