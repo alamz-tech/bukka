@@ -1,0 +1,21 @@
+# BUK-14 workstation audit
+generated_at: 2026-11-29T12:21:31Z
+github_user: mhizra-alamz
+whoami: husseinalamutu
+id: uid=501(husseinalamutu) gid=20(staff) groups=20(staff),12(everyone),61(localaccounts),79(_appserverusr),80(admin),81(_appserveradm),98(_lpadmin),701(com.apple.sharepoint.group.1),33(_appstore),100(_lpoperator),204(_developer),250(_analyticsusers),395(com.apple.access_ftp),398(com.apple.access_screensharing),399(com.apple.access_ssh),400(com.apple.access_remote_ae),702(com.apple.sharepoint.group.2)
+uname: Darwin 27.0.0
+git_identity: Mhizra Alamz (email set)
+origin: git@github.com:mhizra-alamz/bukka.git
+upstream: https://github.com/alamz-tech/bukka.git
+branch: buk-14-workstation-setup
+fails: 0
+
+PASS  Working as a normal user (husseinalamutu)
+PASS  User can use sudo (member of an admin group)
+PASS  Private key id_ed25519 is readable only by you (600)
+PASS  ~/.ssh is private (700)
+PASS  GitHub recognises your SSH key as @mhizra-alamz
+PASS  Git identity set (Mhizra Alamz, email set)
+PASS  origin is your fork over SSH (git@github.com:mhizra-alamz/bukka.git)
+PASS  upstream points to alamz-tech/bukka
+PASS  On a BUK-14 branch (buk-14-workstation-setup)
