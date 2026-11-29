@@ -6,7 +6,6 @@ Used by scripts/verify/buk-33.sh (locally) and .github/scripts/checks/buk-33.sh
 
 import http.server
 import json
-import math
 import os
 import random
 import re
@@ -18,7 +17,7 @@ from collections import Counter
 from pathlib import Path
 
 HC = Path("scripts/ops/server-healthcheck.sh")
-REPORT = Path("scripts/ops/traffic_report.py")
+REPORT = Path("scripts/ops/traffic-report.sh")
 CRON = Path("deploy/cron/bukka-ops")
 RESULTS: list[str] = []
 
@@ -30,33 +29,69 @@ def check(name: str, ok: bool, hint: str = "") -> None:
 # --- Expected report, computed independently -------------------------------
 
 def expected_report(lines: list[str]) -> dict:
-    times, paths, errors, skipped = [], Counter(), 0, 0
+    """What the report must say. top_paths is a list of (count, path), most
+    first; ties may come in any order, so they're checked separately."""
+    times, paths, errors = [], Counter(), 0
     for line in lines:
         try:
             rec = json.loads(line)
         except ValueError:
-            skipped += 1
             continue
         if not isinstance(rec, dict) or rec.get("msg") != "request":
-            skipped += 1
             continue
         times.append(rec["response_time_ms"])
         paths[rec["path"]] += 1
         errors += rec["status"] >= 500
     n = len(times)
-    rate = round(errors / n * 100, 2) if n else 0
-    p95 = sorted(times)[math.ceil(0.95 * n) - 1] if n else 0
-    top = sorted(paths.items(), key=lambda kv: (-kv[1], kv[0]))[:3]
     return {
         "total_requests": n,
         "errors_5xx": errors,
-        "error_rate_percent": rate,
-        "p95_response_ms": p95,
+        "error_rate_percent": errors / n * 100 if n else 0.0,
         "slow_requests": sum(t > 500 for t in times),
-        "top_paths": [{"path": p, "count": c} for p, c in top],
-        "status": "OK" if rate < 5 else "CRITICAL",
-        "skipped_lines": skipped,
+        "paths": paths,
+        "status": "OK" if not n or errors * 100 < n * 5 else "CRITICAL",
     }
+
+
+def parse_report(text: str) -> dict:
+    """The report's plain-text output, read back into fields."""
+    out, top, in_top = {}, [], False
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        m = re.match(r"^([a-z_0-9]+):\s*(.*)$", line)
+        if m:
+            in_top = m.group(1) == "top_paths"
+            if not in_top:
+                out[m.group(1)] = m.group(2).strip()
+            continue
+        m = re.match(r"^(\d+)\s+(\S+)$", line)
+        if in_top and m:
+            top.append((int(m.group(1)), m.group(2)))
+    out["top_paths"] = top
+    return out
+
+
+def compare(got: dict, want: dict) -> list[str]:
+    """Names of the fields that are wrong."""
+    wrong = []
+    for key in ("total_requests", "errors_5xx", "slow_requests"):
+        if got.get(key) != str(want[key]):
+            wrong.append(key)
+    try:
+        if abs(float(got.get("error_rate_percent", "")) - want["error_rate_percent"]) > 0.011:
+            wrong.append("error_rate_percent")
+    except ValueError:
+        wrong.append("error_rate_percent")
+    if got.get("status") != want["status"]:
+        wrong.append("status")
+    paths, top = want["paths"], got["top_paths"]
+    counts = sorted(paths.values(), reverse=True)[:3]
+    if ([c for c, _ in top] != counts or any(paths.get(p) != c for c, p in top)
+            or len({p for _, p in top}) != len(top)):
+        wrong.append("top_paths")
+    return wrong
 
 
 def make_log(seed: int, n: int, error_share: float) -> list[str]:
@@ -83,15 +118,12 @@ def run_report(lines: list[str]) -> tuple[dict | None, str]:
         f.write("\n".join(lines) + "\n")
         path = f.name
     try:
-        out = subprocess.run([sys.executable, str(REPORT), path], capture_output=True, text=True, timeout=30)
+        out = subprocess.run(["bash", str(REPORT), path], capture_output=True, text=True, timeout=30)
     finally:
         os.unlink(path)
     if out.returncode != 0:
-        return None, out.stderr.strip()[-200:]
-    try:
-        return json.loads(out.stdout), ""
-    except ValueError:
-        return None, "output is not a single JSON object"
+        return None, (out.stderr.strip() or f"exited {out.returncode}")[-200:]
+    return parse_report(out.stdout), ""
 
 
 # --- Fake health endpoint ---------------------------------------------------
@@ -123,25 +155,28 @@ def run_hc(env: dict) -> tuple[int, list[dict]]:
 def main() -> int:
     # Traffic report
     if not REPORT.exists():
-        check("traffic_report.py exists", False, f"create {REPORT}")
+        check("traffic-report.sh exists", False, f"create {REPORT}")
     else:
-        check("traffic_report.py exists", True)
-        # Distinct response times 10..200 ms in shuffled order, so an
-        # off-by-one percentile gives a different answer.
+        check("traffic-report.sh exists", True)
+        check("traffic-report.sh is executable", os.access(REPORT, os.X_OK), f"chmod +x {REPORT}")
+        if subprocess.run(["which", "shellcheck"], capture_output=True).returncode == 0:
+            sc = subprocess.run(["shellcheck", str(REPORT)], capture_output=True, text=True)
+            check("traffic-report.sh is clean under shellcheck", sc.returncode == 0,
+                  sc.stdout.strip().splitlines()[0] if sc.stdout.strip() else "")
         crafted = [json.dumps({"msg": "request", "path": f"/api/p{i % 4}", "status": 500 if i % 10 == 0 else 200,
-                               "response_time_ms": t}) for i, t in enumerate(random.Random(5).sample(range(10, 201, 10), 20))]
+                               "response_time_ms": t}) for i, t in enumerate(random.Random(5).sample(range(400, 601, 10), 20))]
+        crafted += ["not json {", "42", json.dumps({"msg": "order_placed", "order_id": 1}), ""]
         cases = [("crafted", crafted), ("normal day", make_log(7, 400, 0.02)), ("bad lunch rush", make_log(11, 250, 0.12)),
-                 ("one request", make_log(3, 1, 0.0)), ("empty log", [])]
+                 ("one request", make_log(3, 1, 0.0)), ("empty log", []),
+                 ("exactly 5% errors", [json.dumps({"msg": "request", "path": "/api/orders", "status": 500 if i == 0 else 200,
+                                                    "response_time_ms": 50}) for i in range(20)])]
         for label, lines in cases:
             got, err = run_report(lines)
-            want = expected_report(lines)
             if got is None:
                 check(f"Report is correct: {label}", False, err or "crashed")
                 continue
-            wrong = [k for k in want if got.get(k) != want[k]]
-            extra = sorted(set(got) - set(want))
-            check(f"Report is correct: {label}", not wrong and not extra,
-                  f"wrong: {', '.join(wrong)}" if wrong else f"unexpected fields: {', '.join(extra)}")
+            wrong = compare(got, expected_report(lines))
+            check(f"Report is correct: {label}", not wrong, f"wrong: {', '.join(wrong)}" if wrong else "")
 
     # Health check
     if not HC.exists():
@@ -202,7 +237,7 @@ def main() -> int:
         jobs = [l.split() for l in CRON.read_text().splitlines() if l.strip() and not l.lstrip().startswith("#")
                 and not re.match(r"^\s*\w+=", l)]
         hc = [j for j in jobs if any("server-healthcheck.sh" in w for w in j)]
-        rp = [j for j in jobs if any("traffic_report.py" in w for w in j)]
+        rp = [j for j in jobs if any("traffic-report.sh" in w for w in j)]
         check("Cron runs the health check every 5 minutes with a user column",
               any(j[:5] == ["*/5", "*", "*", "*", "*"] and len(j) > 6 for j in hc))
         check("Cron runs the report daily at 23:55",

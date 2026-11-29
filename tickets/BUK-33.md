@@ -7,7 +7,7 @@
 | **Epic** | BUK-1 Platform foundations |
 | **Month** | 1 |
 | **Sprint** | 4 |
-| **Skills** | bash, python, cron, log-analysis |
+| **Skills** | bash, jq, cron, log-analysis |
 | **Reporter** | Hussein Alamutu (Product Manager & Lead DevOps Engineer) |
 | **Assignee** | You |
 | **Due** | End of the week |
@@ -26,8 +26,7 @@ go?" without someone squinting at raw logs every evening.
 - A health-check script that checks disk, memory and the API every few
   minutes and **shouts** (with a proper exit code) before customers notice.
 - A small daily traffic report built from the API's JSON logs: how many
-  requests, how many errors, how slow we were at the worst moments, and what
-  people used most.
+  requests, how many failed, how many were slow, and what people used most.
 - Both scheduled with cron, with their output kept under `/var/log/bukka/`.
 
 — Hussein Alamutu, Product Manager & Lead DevOps Engineer
@@ -50,25 +49,35 @@ go?" without someone squinting at raw logs every evening.
    `2` when the disk check fails. If both fail, exit `2` (a full disk is
    the bigger emergency).
 
-### Traffic report: `scripts/ops/traffic_report.py`
+### Traffic report: `scripts/ops/traffic-report.sh`
 
-4. Python 3, standard library only. Usage:
-   `python3 scripts/ops/traffic_report.py <api-log-file>`.
+4. Bash and `jq`, with `set -euo pipefail`, executable, and clean under
+   `shellcheck`. Usage: `scripts/ops/traffic-report.sh <api-log-file>`.
 5. Reads the API's JSON log lines and counts only request records
    (`"msg": "request"`). Lines that aren't valid JSON, or aren't request
-   records, are skipped, not fatal.
-6. Prints one JSON object to stdout with exactly these fields:
+   records, are ignored, not fatal.
+6. Prints a short plain-text report, one line per item, in this order:
 
-   | Field | Meaning |
+   ```
+   total_requests: 412
+   errors_5xx: 9
+   error_rate_percent: 2.18
+   slow_requests: 14
+   top_paths:
+       120 /api/restaurants
+        95 /api/orders
+        61 /healthz
+   status: OK
+   ```
+
+   | Line | Meaning |
    |---|---|
    | `total_requests` | number of request records |
    | `errors_5xx` | requests with status 500 or above |
-   | `error_rate_percent` | `errors_5xx / total_requests × 100`, rounded to 2 decimals (`0` when there are no requests) |
-   | `p95_response_ms` | 95th percentile of `response_time_ms`, nearest-rank method |
+   | `error_rate_percent` | `errors_5xx / total_requests × 100`, with 2 decimals (`0.00` when there are no requests) |
    | `slow_requests` | requests that took more than 500 ms |
-   | `top_paths` | the 3 most requested paths, as `[{"path": ..., "count": ...}]`, most first; ties sorted by path A to Z |
-   | `status` | `"OK"` when `error_rate_percent` is below 5, otherwise `"CRITICAL"` |
-   | `skipped_lines` | lines that were skipped |
+   | `top_paths` | the 3 most requested paths, most first, one per line as `<count> <path>` |
+   | `status` | `OK` when the error rate is below 5%, otherwise `CRITICAL` |
 
 ### Schedule them: `deploy/cron/bukka-ops`
 
@@ -97,9 +106,13 @@ go?" without someone squinting at raw logs every evening.
 
 - Try them on real logs: run the API (`make api-run`) and click around the web
   app, or use the logs from bukka-web-1 (`journalctl -u bukka-api -o cat`).
-- **Nearest-rank percentile:** sort the values; the p95 is the value at
-  position `ceil(0.95 × n)`, counting from 1.
+- **Install jq** if you don't have it: `sudo apt install jq` (Ubuntu or
+  WSL), `sudo dnf install jq` (Fedora), `brew install jq` (Mac).
+- **Why jq?** Almost every tool you'll use from here on speaks JSON:
+  `kubectl -o json`, `gcloud --format=json`, `terraform output -json`, cloud
+  APIs. jq is how engineers read it from the command line.
 - Useful: `df -P /`, `/proc/meminfo` (`MemAvailable`), `curl -s -o /dev/null
-  -w '%{http_code}' -m 5`, Python's `json`, `math.ceil`, `collections.Counter`.
+  -w '%{http_code}' -m 5`, `jq -R 'fromjson?'` (skip lines that aren't JSON),
+  `jq -s`, `sort | uniq -c | sort -rn | head -n 3`, `awk` for the decimals.
 - Why exit codes matter: monitoring tools, cron wrappers and CI all decide
   "is this broken?" from the exit code, not from what you print.

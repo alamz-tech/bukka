@@ -10,6 +10,7 @@ if [ ! -d .git ] || [ ! -f tickets/BUK-33.md ]; then
 fi
 echo "== BUK-33 verify =="; echo
 command -v shellcheck >/dev/null || echo "  (shellcheck isn't installed, so that test runs only on your PR. Install it to check locally.)"
+command -v jq >/dev/null || { echo "  jq isn't installed, and the traffic report needs it. See the ticket's Notes to install it."; exit 2; }
 RESULTS=$(python3 .github/scripts/checks/buk33_check.py); STATUS=$?
 
 BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)
