@@ -94,10 +94,11 @@ Set bukka-web-1 up the way we'll run every server from now on:
 
 ## Notes
 
-- Useful commands: `sudo systemctl daemon-reload`, `systemctl status bukka-api`,
-  `journalctl -u bukka-api -f`, `sudo nginx -t`, `sudo systemctl reload nginx`,
-  `ss -ltnp`, `curl -i http://localhost/api/restaurants`.
-- `journalctl -u bukka-api` shows the API's JSON logs. Once Nginx forwards
+- Useful commands: `sudo systemctl daemon-reload`, `sudo systemctl status bukka-api`,
+  `sudo journalctl -u bukka-api -f`, `sudo nginx -t`, `sudo systemctl reload nginx`,
+  `sudo ss -ltnp`, `curl -i http://localhost/api/restaurants`. On the lab
+  server, `systemctl` and `journalctl` need `sudo` even just to look.
+- `sudo journalctl -u bukka-api` shows the API's JSON logs. Once Nginx forwards
   the headers, the `client` field shows the customer's address instead of
   `127.0.0.1`.
 - Look up `Restart=`, `RestartSec=`, `User=`, `EnvironmentFile=` and
