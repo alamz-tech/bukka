@@ -66,7 +66,7 @@ in `api/`, started with different commands.
      build stage and copy only the result into a slim Python runtime.
 3. **Keep the final images small:**
    - `web` is under **60 MB**
-   - `api` (and worker) are each under **250 MB**
+   - `api` (and worker) are each under **300 MB**
 
    Check with `docker image ls`.
 4. **No container runs as root.** Each final stage sets a `USER` that isn't

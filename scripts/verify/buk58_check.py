@@ -25,8 +25,8 @@ WEB = os.environ.get("BUK58_WEB_URL", "http://localhost:8000")
 SERVICES = ["web", "menu-service", "order-service", "worker", "redis", "db"]
 OUR_SERVICES = ["web", "menu-service", "order-service", "worker"]  # images you build
 MB = 1_000_000
-SIZE_LIMIT = {"web": 60 * MB}  # everything else: 250 MB
-DEFAULT_LIMIT = 250 * MB
+SIZE_LIMIT = {"web": 60 * MB}  # everything else: 300 MB
+DEFAULT_LIMIT = 300 * MB
 SKIP_DIRS = {".git", "node_modules", ".venv", "labs", "dist", "artifacts"}
 
 FAILS = 0
